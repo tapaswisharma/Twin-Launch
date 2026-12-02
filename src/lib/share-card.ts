@@ -27,7 +27,7 @@ const HEADLINES: Array<[number, string]> = [
 ];
 
 export function headlineFor(score: number, kind: "twin" | "unlikely" = "twin"): string {
-  if (kind === "unlikely") return "Different artists. Same wavelength.";
+  if (kind === "unlikely") return "Same genres. Different artists.";
   return HEADLINES.find(([min]) => score >= min)![1];
 }
 

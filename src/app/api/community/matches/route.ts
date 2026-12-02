@@ -49,7 +49,7 @@ export async function GET() {
 
   const ranked = rankMatches(me, candidates).slice(0, MAX_RETURNED).map((m) => m.candidate);
   // The Unlikely Twin is computed here so only that one profile is sent, not the whole pool.
-  const unlikely = findUnlikelyTwin(me, candidates);
+  const unlikely = findUnlikelyTwin(me, candidates, { excludeId: ranked[0]?.id });
   const extra = unlikely.found && !ranked.some((c) => c.id === unlikely.twin.candidate.id) ? [unlikely.twin.candidate] : [];
   return json({
     state: "ok" as const,

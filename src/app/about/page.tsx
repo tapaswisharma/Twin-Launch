@@ -33,10 +33,13 @@ export default function AboutPage() {
         random.
       </p>
       <p>
-        <strong>The Unlikely Twin</strong> is someone with at most {UNLIKELY_TWIN_CRITERIA.maxArtistJaccard * 100}%
-        artist overlap but at least {UNLIKELY_TWIN_CRITERIA.minFamilySimilarity * 100}% similarity across broad genre
-        families, who has at least {UNLIKELY_TWIN_CRITERIA.minNewArtists} artists you don&apos;t. If nobody meets that,
-        we tell you rather than inventing one.
+        <strong>The Unlikely Twin</strong> is someone with a real musical connection to you but a different playlist:
+        at least {UNLIKELY_TWIN_CRITERIA.minSharedGenres} genre in common and a genre mix at least{" "}
+        {UNLIKELY_TWIN_CRITERIA.minFamilySimilarity * 100}% alike, while sharing at most{" "}
+        {UNLIKELY_TWIN_CRITERIA.maxArtistJaccard * 100}% of artists and {UNLIKELY_TWIN_CRITERIA.maxTrackJaccard * 100}% of
+        songs, with at least {UNLIKELY_TWIN_CRITERIA.minNewArtists} artists you don&apos;t have. It&apos;s never your
+        best overall twin, its score is the normal compatibility score, and we explain why they were picked. If nobody
+        qualifies, we tell you rather than inventing one.
       </p>
 
       <h2>Real vs demo</h2>

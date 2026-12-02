@@ -17,7 +17,7 @@ Twin Finder is an independent, open-source music compatibility and discovery app
 - **Review & correct** — edit, remove, add, move between artists/songs, genre suggestions, duplicate and low-confidence highlighting, manual entry when OCR fails.
 - **Music DNA** — deterministic archetype, genre families, listening patterns and a visual fingerprint built only from confirmed data. No LLM, no personality claims.
 - **Matching engine** — weighted Jaccard similarity (artists 50%, songs 30%, genres 20%), weights re-normalised over the categories both profiles have; handles spelling variants, accents, “feat.” credits, duplicates and empty profiles. Fully unit-tested.
-- **The Unlikely Twin** — low artist overlap (≤15%) + similar genre families (≥60% cosine) + ≥3 new artists. Never forced when nobody qualifies.
+- **The Unlikely Twin** — shares at least one genre (and a ≥50% similar genre mix) but ≤15% of artists and songs, with ≥3 new artists to explore. Never your best twin, explained in plain language, and never forced when nobody qualifies.
 - **Real vs demo** — real community matches only from opted-in members; fictional demo profiles always labelled **DEMO**.
 - **Share cards** — 1080×1350 PNG drawn on canvas; download, native share (Web Share API) and copy summary. No private data.
 - **Community (optional)** — Supabase magic-link auth, save Music DNA, explicit opt-in/opt-out, delete data or account. Row Level Security everywhere; no service-role key.

@@ -296,67 +296,122 @@ export function rankMatches<C extends CandidateProfile>(you: ProfileLike, candid
 
 /** Criteria, exported so the UI can explain them in plain language. */
 export const UNLIKELY_TWIN_CRITERIA = {
-  /** At most this share of artists in common (artist Jaccard). */
+  /** A real musical connection: at least this many exact genres in common. */
+  minSharedGenres: 1,
+  /** ...and broad genre families at least this similar (cosine similarity). */
+  minFamilySimilarity: 0.5,
+  /** Different top artists: at most this share of artists in common (Jaccard). */
   maxArtistJaccard: 0.15,
-  /** At least this similar in broad genre families (cosine similarity). */
-  minFamilySimilarity: 0.6,
+  /** Different top songs: at most this share of songs in common (Jaccard). */
+  maxTrackJaccard: 0.15,
   /** They must have at least this many artists you don't, so there is something to discover. */
   minNewArtists: 3,
 };
 
 export interface UnlikelyTwin<C extends CandidateProfile = CandidateProfile> extends RankedMatch<C> {
   artistJaccard: number;
+  /** null when one side has no songs */
+  trackJaccard: number | null;
+  genreJaccard: number;
   familySimilarity: number;
+  /** 0-1: how strong the genre connection is (shared genres + family similarity). */
+  connectionStrength: number;
   artistsToExplore: string[];
+  /** Plain-language reasons this person qualifies, derived from the numbers. */
+  why: string[];
 }
 
 export type UnlikelyTwinOutcome<C extends CandidateProfile = CandidateProfile> =
   | { found: true; twin: UnlikelyTwin<C> }
-  | { found: false; reason: string };
+  | { found: false; reason: string; suggestion: string };
+
+const pct = (x: number) => `${Math.round(x * 100)}%`;
 
 /**
- * Finds someone whose specific artists barely overlap with yours, but whose
- * overall genre-family profile is very similar. Returns a reason when no
- * candidate satisfies the criteria; never forces a label.
+ * Finds someone who shares your genres (a real musical connection) but listens
+ * to different top artists and songs. The normal compatibility score is left
+ * untouched; this only selects and explains. Never forces a label: returns a
+ * friendly reason when nobody qualifies.
+ *
+ * Optionally pass `excludeId` (e.g. your best overall twin) so the Unlikely
+ * Twin is always a different person.
  */
-export function findUnlikelyTwin<C extends CandidateProfile>(you: ProfileLike, candidates: C[]): UnlikelyTwinOutcome<C> {
+export function findUnlikelyTwin<C extends CandidateProfile>(
+  you: ProfileLike,
+  candidates: C[],
+  options: { excludeId?: string } = {},
+): UnlikelyTwinOutcome<C> {
   const c = UNLIKELY_TWIN_CRITERIA;
-  if (familyVector(you.genres.map((g) => g.name)).size === 0) {
+  if (you.genres.filter((g) => g.name.trim()).length === 0) {
     return {
       found: false,
-      reason:
-        "The Unlikely Twin compares the overall shape of your taste using genres. Add at least one recognisable genre to your profile to unlock it.",
+      reason: "Your Unlikely Twin is found through shared genres, and your profile doesn't have any genres yet.",
+      suggestion: "Add a few genres on the review screen to unlock it.",
     };
   }
   if (you.artists.length === 0) {
-    return { found: false, reason: "Add a few artists to your profile so we can look for someone with different ones." };
+    return {
+      found: false,
+      reason: "We look for someone with different artists from yours, but your profile has no artists yet.",
+      suggestion: "Add your top artists on the review screen.",
+    };
   }
   const qualifying: UnlikelyTwin<C>[] = [];
   for (const candidate of candidates) {
+    if (candidate.id === options.excludeId) continue;
     const result = computeCompatibility(you, candidate);
-    const artistCat = result.categories.find((x) => x.category === "artists")!;
-    if (artistCat.jaccard === null || result.familySimilarity === null) continue;
-    if (artistCat.jaccard > c.maxArtistJaccard) continue;
+    const cat = (k: Category) => result.categories.find((x) => x.category === k)!;
+    const artistJ = cat("artists").jaccard;
+    const trackJ = cat("tracks").jaccard;
+    const genreJ = cat("genres").jaccard;
+    if (artistJ === null || genreJ === null || result.familySimilarity === null) continue;
+    if (result.sharedGenres.length < c.minSharedGenres) continue; // needs a real connection
     if (result.familySimilarity < c.minFamilySimilarity) continue;
+    if (artistJ > c.maxArtistJaccard) continue;
+    if (trackJ !== null && trackJ > c.maxTrackJaccard) continue;
     if (result.uniqueArtistsB.length < c.minNewArtists) continue;
+
+    const connectionStrength = 0.6 * genreJ + 0.4 * result.familySimilarity;
+    const why: string[] = [];
+    why.push(
+      `You both list ${listFormat(result.sharedGenres)} - ${result.sharedGenres.length === 1 ? "a genre" : "genres"} you have in common.`,
+    );
+    why.push(`Your broader genre mix is ${pct(result.familySimilarity)} alike.`);
+    why.push(
+      result.sharedArtists.length === 0
+        ? "But you don't share a single top artist."
+        : `But only ${result.sharedArtists.length} of your combined artists overlap (${pct(artistJ)}).`,
+    );
+    if (trackJ !== null) {
+      why.push(result.sharedTracks.length === 0 ? "And none of the same top songs." : `And just ${result.sharedTracks.length} song in common.`);
+    }
+    why.push(`They could introduce you to ${listFormat(result.uniqueArtistsB, 2)}.`);
+
     qualifying.push({
       candidate,
       result,
-      artistJaccard: artistCat.jaccard,
+      artistJaccard: artistJ,
+      trackJaccard: trackJ,
+      genreJaccard: genreJ,
       familySimilarity: result.familySimilarity,
+      connectionStrength,
       artistsToExplore: result.uniqueArtistsB.slice(0, 6),
+      why,
     });
   }
   if (qualifying.length === 0) {
     return {
       found: false,
       reason:
-        "Nobody currently fits the criteria: low artist overlap combined with a closely matching genre profile. That's a real result, not an error.",
+        "Right now nobody shares your genres while listening to clearly different artists and songs, so we haven't picked an Unlikely Twin. We'd rather show nothing than a match without a real connection.",
+      suggestion: "Adding more genres to your profile gives us more to connect on. As more people join, check back.",
     };
   }
+  // Strongest genre connection first; then the most different artists; then a stable id order.
   qualifying.sort(
     (a, b) =>
-      b.familySimilarity - a.familySimilarity ||
+      b.connectionStrength - a.connectionStrength ||
+      b.result.sharedGenres.length - a.result.sharedGenres.length ||
       a.artistJaccard - b.artistJaccard ||
       a.candidate.id.localeCompare(b.candidate.id),
   );

@@ -29,10 +29,10 @@ const WAVES = [
  */
 export function HeroVisual() {
   return (
-    <div className="relative mx-auto aspect-square w-full max-w-[620px]" aria-hidden="true">
+    <div className="relative mx-auto aspect-square w-full max-w-[620px]">
       <div className="glow-lime animate-pulse-soft absolute left-[2%] top-[22%] h-[56%] w-[56%] rounded-full blur-2xl" />
       <div className="glow-violet animate-pulse-soft absolute right-[2%] top-[22%] h-[56%] w-[56%] rounded-full blur-2xl [animation-delay:1.6s]" />
-      <svg viewBox="0 0 600 600" className="relative h-full w-full overflow-visible">
+      <svg viewBox="0 0 600 600" className="relative h-full w-full overflow-visible" role="img" aria-label="Illustration of two listeners connecting. The 87% shown is an illustrative example, not a real match statistic.">
         <defs>
           <radialGradient id="orbA" cx="40%" cy="35%" r="70%">
             <stop offset="0%" stopColor="#F2FFC9" />
@@ -113,12 +113,15 @@ export function HeroVisual() {
 
         {/* compatibility badge */}
         <motion.g initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 1.6, duration: 0.8 }}>
-          <rect x="226" y="410" width="148" height="66" rx="33" fill="#111313" stroke="rgba(214,255,102,0.5)" />
+          <rect x="226" y="410" width="148" height="66" rx="33" fill="#111313" stroke="rgba(214,255,102,0.5)" strokeDasharray="4 4" />
           <text x="300" y="452" textAnchor="middle" fill="#D6FF66" fontSize="30" fontWeight="700" style={{ fontFamily: "var(--font-display)", letterSpacing: "-0.04em" }}>
             87%
           </text>
           <text x="300" y="500" textAnchor="middle" fill="rgba(238,242,238,0.5)" fontSize="11" style={{ fontFamily: "var(--font-mono)", letterSpacing: "0.2em" }}>
-            ILLUSTRATION
+            ILLUSTRATIVE EXAMPLE
+          </text>
+          <text x="300" y="518" textAnchor="middle" fill="rgba(238,242,238,0.4)" fontSize="10" style={{ fontFamily: "var(--font-mono)", letterSpacing: "0.12em" }}>
+            NOT A REAL MATCH
           </text>
         </motion.g>
 

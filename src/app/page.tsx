@@ -14,7 +14,7 @@ export default function Home() {
   // Real engine, fictional data: every example below is computed, not hard-coded.
   const sample = { ...SAMPLE_USER_PROFILE };
   const ranked = rankMatches(sample, DEMO_PROFILES).slice(0, 3);
-  const unlikely = findUnlikelyTwin(sample, DEMO_PROFILES);
+  const unlikely = findUnlikelyTwin(sample, DEMO_PROFILES, { excludeId: ranked[0]?.candidate.id });
   const sampleDna = generateMusicDna(sample);
   const pair = ranked[0];
   const vennLeft = sample.artists.map((a) => a.name);
@@ -237,18 +237,18 @@ export default function Home() {
           <Reveal>
             <p className="eyebrow">05 — The Unlikely Twin</p>
             <h2 className="display mt-4 text-5xl sm:text-7xl">
-              Different artists. <span className="editorial text-violet">Same wavelength.</span>
+              Same genres. <span className="editorial text-violet">Different artists.</span>
             </h2>
             <p className="mt-6 max-w-lg text-lg leading-relaxed text-mist-300">
-              Your Unlikely Twin shares almost none of your artists, but their overall genre profile closely mirrors
-              yours. They&apos;re the best person to steal new music from.
+              Your Unlikely Twin shares your genres, a real musical connection, but plays a different set of artists
+              and songs. They&apos;re the best person to steal new music from.
             </p>
             <ul className="mt-8 space-y-3 text-sm text-mist-300">
-              <li className="flex gap-3"><span className="text-lime">→</span> At most {Math.round(UNLIKELY_TWIN_CRITERIA.maxArtistJaccard * 100)}% artist overlap</li>
-              <li className="flex gap-3"><span className="text-lime">→</span> At least {Math.round(UNLIKELY_TWIN_CRITERIA.minFamilySimilarity * 100)}% similar genre families</li>
+              <li className="flex gap-3"><span className="text-lime">→</span> At least {UNLIKELY_TWIN_CRITERIA.minSharedGenres} genre in common and a genre mix {Math.round(UNLIKELY_TWIN_CRITERIA.minFamilySimilarity * 100)}%+ alike</li>
+              <li className="flex gap-3"><span className="text-lime">→</span> At most {Math.round(UNLIKELY_TWIN_CRITERIA.maxArtistJaccard * 100)}% of artists and {Math.round(UNLIKELY_TWIN_CRITERIA.maxTrackJaccard * 100)}% of songs in common</li>
               <li className="flex gap-3"><span className="text-lime">→</span> At least {UNLIKELY_TWIN_CRITERIA.minNewArtists} artists you don&apos;t already have</li>
             </ul>
-            <p className="mt-6 text-sm text-mist-400">If nobody meets all three, we say so instead of forcing a match.</p>
+            <p className="mt-6 text-sm text-mist-400">If nobody qualifies, we say so instead of forcing a match.</p>
           </Reveal>
           <Reveal delay={0.1}>
             {unlikely.found ? (
@@ -256,7 +256,7 @@ export default function Home() {
                 <div className="glow-violet absolute -right-20 -top-20 h-64 w-64 rounded-full blur-2xl" aria-hidden />
                 <div className="relative">
                   <div className="flex items-center justify-between">
-                    <span className="demo-badge">Demo</span>
+                    <span className="demo-badge">Demo · fictional profile</span>
                     <span className="eyebrow">Unlikely twin</span>
                   </div>
                   <div className="mt-6 flex items-center gap-4">
@@ -266,16 +266,25 @@ export default function Home() {
                       <p className="text-sm text-mist-400">{unlikely.twin.candidate.blurb}</p>
                     </div>
                   </div>
-                  <div className="mt-8 grid grid-cols-2 gap-4">
+                  <div className="mt-8 grid grid-cols-3 gap-3">
                     <div className="rounded-2xl bg-ink-950/60 p-4">
-                      <p className="num text-4xl text-lime">{Math.round(unlikely.twin.artistJaccard * 100)}%</p>
+                      <p className="num text-4xl text-cyan">{unlikely.twin.result.sharedGenres.length}</p>
+                      <p className="mt-1 text-xs text-mist-400">shared genres</p>
+                    </div>
+                    <div className="rounded-2xl bg-ink-950/60 p-4">
+                      <p className="num text-4xl text-violet">{Math.round(unlikely.twin.artistJaccard * 100)}%</p>
                       <p className="mt-1 text-xs text-mist-400">artist overlap</p>
                     </div>
                     <div className="rounded-2xl bg-ink-950/60 p-4">
-                      <p className="num text-4xl text-violet">{Math.round(unlikely.twin.familySimilarity * 100)}%</p>
-                      <p className="mt-1 text-xs text-mist-400">genre-family similarity</p>
+                      <p className="num text-4xl text-lime">{unlikely.twin.result.score}%</p>
+                      <p className="mt-1 text-xs text-mist-400">overall score</p>
                     </div>
                   </div>
+                  <ul className="mt-6 space-y-2 text-sm text-mist-300">
+                    {unlikely.twin.why.slice(0, 3).map((w) => (
+                      <li key={w} className="flex gap-2"><span className="text-violet">✦</span> {w}</li>
+                    ))}
+                  </ul>
                   <p className="eyebrow mt-8">Artists to explore</p>
                   <div className="mt-3 flex flex-wrap gap-2">
                     {unlikely.twin.artistsToExplore.map((a) => (
@@ -285,7 +294,7 @@ export default function Home() {
                 </div>
               </div>
             ) : (
-              <div className="panel p-8 text-mist-300">{unlikely.reason}</div>
+              <div className="panel p-8 text-mist-300">{unlikely.reason} {unlikely.suggestion}</div>
             )}
           </Reveal>
         </div>

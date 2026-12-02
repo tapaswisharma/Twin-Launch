@@ -159,19 +159,50 @@ describe("rankMatches", () => {
 });
 
 describe("findUnlikelyTwin", () => {
-  const you = p(["Kendrick Lamar", "J. Cole", "Drake", "Travis Scott"], [], ["Hip hop", "Rap", "Trap"]);
+  const you = p(["Kendrick Lamar", "J. Cole", "Drake", "Travis Scott"], [["Not Like Us", "Kendrick Lamar"]], ["Hip hop", "Rap", "Trap"]);
+  const ukRap = cand("u", p(["Little Simz", "Kano", "Dave", "Stormzy"], [["Gorilla", "Little Simz"]], ["Rap", "Grime", "UK drill"]));
 
-  it("finds someone with different artists but the same genre families", () => {
-    const unlikely = cand("u", p(["Little Simz", "Kano", "Dave", "Stormzy"], [], ["UK hip hop", "Grime", "Drill"]));
+  it("picks someone with shared genres but different artists and songs", () => {
     const sameArtists = cand("s", p(["Kendrick Lamar", "J. Cole", "Drake"], [], ["Hip hop"]));
     const different = cand("d", p(["Mozart", "Bach", "Chopin"], [], ["Classical"]));
-    const out = findUnlikelyTwin(you, [sameArtists, different, unlikely]);
+    const out = findUnlikelyTwin(you, [sameArtists, different, ukRap]);
     expect(out.found).toBe(true);
     if (out.found) {
       expect(out.twin.candidate.id).toBe("u");
+      expect(out.twin.result.sharedGenres).toContain("Rap");
       expect(out.twin.artistsToExplore).toContain("Little Simz");
-      expect(out.twin.familySimilarity).toBeGreaterThanOrEqual(0.6);
+      expect(out.twin.why.join(" ")).toMatch(/Rap/);
+      expect(out.twin.why.join(" ")).toMatch(/don't share a single top artist/);
     }
+  });
+
+  it("requires a real musical connection: zero shared genres never qualifies", () => {
+    // Same broad family (hip-hop) but no exact genre in common
+    const noSharedGenre = cand("n", p(["Little Simz", "Kano", "Dave"], [], ["Grime", "UK drill"]));
+    const out = findUnlikelyTwin(you, [noSharedGenre]);
+    expect(out.found).toBe(false);
+    if (!out.found) expect(out.suggestion.length).toBeGreaterThan(0);
+  });
+
+  it("rejects candidates who share too many songs", () => {
+    const sameSongs = cand("t", p(["A", "B", "C"], [["Not Like Us", "Kendrick Lamar"]], ["Rap"]));
+    expect(findUnlikelyTwin(you, [sameSongs]).found).toBe(false);
+  });
+
+  it("can exclude your best overall twin", () => {
+    expect(findUnlikelyTwin(you, [ukRap], { excludeId: "u" }).found).toBe(false);
+  });
+
+  it("prefers the strongest genre connection", () => {
+    const weaker = cand("w", p(["X1", "X2", "X3"], [], ["Rap", "Jazz", "Classical", "Country"]));
+    const out = findUnlikelyTwin(you, [weaker, ukRap]);
+    expect(out.found && out.twin.candidate.id).toBe("u");
+  });
+
+  it("does not change the normal compatibility score", () => {
+    const out = findUnlikelyTwin(you, [ukRap]);
+    expect(out.found).toBe(true);
+    if (out.found) expect(out.twin.result).toEqual(computeCompatibility(you, ukRap));
   });
 
   it("does not label anyone when the criteria are not met", () => {
@@ -183,5 +214,19 @@ describe("findUnlikelyTwin", () => {
     const out = findUnlikelyTwin(p(["A"]), [cand("x", p(["B", "C", "D"], [], ["pop"]))]);
     expect(out.found).toBe(false);
     if (!out.found) expect(out.reason).toMatch(/genre/);
+  });
+});
+
+describe("demo data sanity", () => {
+  it("the sample listener's Unlikely Twin has a real connection and a non-zero score", async () => {
+    const { DEMO_PROFILES, SAMPLE_USER_PROFILE } = await import("@/lib/demo-profiles");
+    const best = rankMatches(SAMPLE_USER_PROFILE, DEMO_PROFILES)[0];
+    const out = findUnlikelyTwin(SAMPLE_USER_PROFILE, DEMO_PROFILES, { excludeId: best.candidate.id });
+    expect(out.found).toBe(true);
+    if (out.found) {
+      expect(out.twin.candidate.id).not.toBe(best.candidate.id);
+      expect(out.twin.result.sharedGenres.length).toBeGreaterThan(0);
+      expect(out.twin.result.score).toBeGreaterThan(0);
+    }
   });
 });

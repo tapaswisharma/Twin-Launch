@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { animate, motion, useReducedMotion } from "framer-motion";
-import { Compass, Info, Loader2, RefreshCw, Sparkles, Users } from "lucide-react";
+import { Compass, Loader2, RefreshCw, Sparkles, Users } from "lucide-react";
 import { useProfile } from "@/lib/store";
 import { DEMO_PROFILES } from "@/lib/demo-profiles";
 import {
@@ -212,16 +212,21 @@ function UnlikelyTwinSection({ me, outcome }: { me: MusicProfile; outcome: Unlik
       <div className="relative">
         <p className="eyebrow">The Unlikely Twin</p>
         <h2 id="unlikely-title" className="display mt-3 text-4xl sm:text-5xl">
-          Different artists. <span className="editorial text-violet">Same wavelength.</span>
+          Same genres. <span className="editorial text-violet">Different artists.</span>
         </h2>
+        <p className="mt-3 max-w-2xl text-mist-300">
+          Someone who shares your genres but plays a different set of artists and songs. A real musical connection,
+          and the best person to discover new music from.
+        </p>
         <details className="mt-4 max-w-2xl text-sm text-mist-300">
           <summary className="cursor-pointer text-mist-100">How we pick an Unlikely Twin</summary>
-          <p className="mt-2">
-            Someone qualifies only if all three are true: they share at most {Math.round(c.maxArtistJaccard * 100)}% of
-            artists with you (Jaccard), their genres fall into the same broad families as yours with at least{" "}
-            {Math.round(c.minFamilySimilarity * 100)}% cosine similarity, and they have at least {c.minNewArtists} artists
-            you don&apos;t. Among those, the closest genre profile wins.
-          </p>
+          <ul className="mt-2 list-disc space-y-1 pl-5">
+            <li>At least {c.minSharedGenres} genre in common with you, and a genre mix at least {Math.round(c.minFamilySimilarity * 100)}% alike.</li>
+            <li>At most {Math.round(c.maxArtistJaccard * 100)}% of artists and {Math.round(c.maxTrackJaccard * 100)}% of songs in common.</li>
+            <li>At least {c.minNewArtists} artists you don&apos;t have yet.</li>
+            <li>It&apos;s never your best overall twin. Among those who qualify, the strongest genre connection wins.</li>
+          </ul>
+          <p className="mt-2">Their compatibility score below is the normal score, calculated exactly like every other match.</p>
         </details>
         {outcome.found ? (
           <div className="mt-8 grid gap-8 lg:grid-cols-[1fr_1.2fr]">
@@ -231,34 +236,44 @@ function UnlikelyTwinSection({ me, outcome }: { me: MusicProfile; outcome: Unlik
                 <div className="min-w-0">
                   <SourceBadge source={outcome.twin.candidate.source} />
                   <p className="display mt-2 truncate text-3xl">{outcome.twin.candidate.displayName}</p>
+                  {outcome.twin.candidate.blurb && <p className="text-sm text-mist-400">{outcome.twin.candidate.blurb}</p>}
                 </div>
               </div>
-              <div className="mt-6 grid grid-cols-2 gap-3">
-                <div className="rounded-2xl bg-ink-950/60 p-4">
-                  <p className="num text-4xl text-lime">{Math.round(outcome.twin.artistJaccard * 100)}%</p>
+              <div className="mt-6 grid grid-cols-3 gap-2">
+                <div className="rounded-2xl bg-ink-950/60 p-3">
+                  <p className="num text-3xl text-cyan">{outcome.twin.result.sharedGenres.length}</p>
+                  <p className="text-xs text-mist-400">shared genre{outcome.twin.result.sharedGenres.length === 1 ? "" : "s"}</p>
+                </div>
+                <div className="rounded-2xl bg-ink-950/60 p-3">
+                  <p className="num text-3xl text-violet">{Math.round(outcome.twin.artistJaccard * 100)}%</p>
                   <p className="text-xs text-mist-400">artist overlap</p>
                 </div>
-                <div className="rounded-2xl bg-ink-950/60 p-4">
-                  <p className="num text-4xl text-violet">{Math.round(outcome.twin.familySimilarity * 100)}%</p>
-                  <p className="text-xs text-mist-400">genre-family similarity</p>
+                <div className="rounded-2xl bg-ink-950/60 p-3">
+                  <p className="num text-3xl text-lime">{outcome.twin.result.score}%</p>
+                  <p className="text-xs text-mist-400">overall score</p>
                 </div>
               </div>
-              {outcome.twin.result.sharedFamilies.length > 0 && (
-                <p className="mt-4 text-sm text-mist-300">
-                  You both live in {outcome.twin.result.sharedFamilies.map((f) => FAMILY_LABELS[f]).join(", ")}.
-                </p>
-              )}
+              <div className="mt-5 flex flex-wrap gap-2">
+                {outcome.twin.result.sharedGenres.map((g) => (
+                  <span key={g} className="chip border-cyan/40 text-cyan">{g}</span>
+                ))}
+              </div>
             </div>
             <div>
-              <p className="eyebrow">Artists to explore</p>
-              <ol className="mt-4 space-y-2">
-                {outcome.twin.artistsToExplore.map((a, i) => (
-                  <li key={a} className="flex items-baseline gap-4 border-b border-white/5 pb-2">
-                    <span className="num text-xl text-mist-400">{String(i + 1).padStart(2, "0")}</span>
-                    <span className="display text-2xl">{a}</span>
+              <p className="eyebrow">Why they&apos;re your Unlikely Twin</p>
+              <ul className="mt-4 space-y-2.5">
+                {outcome.twin.why.map((line) => (
+                  <li key={line} className="flex gap-3 text-mist-100">
+                    <span className="mt-1 text-violet">✦</span> {line}
                   </li>
                 ))}
-              </ol>
+              </ul>
+              <p className="eyebrow mt-8">Artists to explore</p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                {outcome.twin.artistsToExplore.map((a) => (
+                  <span key={a} className="chip">{a}</span>
+                ))}
+              </div>
             </div>
             <div className="lg:col-span-2">
               <ShareCard
@@ -272,10 +287,12 @@ function UnlikelyTwinSection({ me, outcome }: { me: MusicProfile; outcome: Unlik
             </div>
           </div>
         ) : (
-          <p className="mt-8 max-w-2xl rounded-2xl border hairline bg-ink-950/50 p-5 text-mist-300">
-            <Info className="mr-2 inline h-4 w-4 text-lime" aria-hidden />
-            {outcome.reason}
-          </p>
+          <div className="mt-8 max-w-2xl rounded-2xl border border-dashed border-white/15 bg-ink-950/50 p-6">
+            <p className="display text-2xl">No Unlikely Twin yet</p>
+            <p className="mt-2 text-mist-300">{outcome.reason}</p>
+            <p className="mt-2 text-sm text-mist-400">{outcome.suggestion}</p>
+            <Link href="/music-dna" className="btn btn-ghost btn-sm mt-5">Edit my profile</Link>
+          </div>
         )}
       </div>
     </section>
@@ -284,7 +301,8 @@ function UnlikelyTwinSection({ me, outcome }: { me: MusicProfile; outcome: Unlik
 
 function MatchExperience({ me, candidates, label }: { me: MusicProfile; candidates: CandidateProfile[]; label: string }) {
   const ranked = useMemo(() => rankMatches(me, candidates), [me, candidates]);
-  const unlikely = useMemo(() => findUnlikelyTwin(me, candidates), [me, candidates]);
+  // The Unlikely Twin is always someone other than your best overall twin.
+  const unlikely = useMemo(() => findUnlikelyTwin(me, candidates, { excludeId: ranked[0]?.candidate.id }), [me, candidates, ranked]);
   const [selected, setSelected] = useState<string | null>(null);
   const current = ranked.find((m) => m.candidate.id === selected) ?? ranked[0];
 
