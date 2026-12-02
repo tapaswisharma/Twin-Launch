@@ -40,9 +40,17 @@ export function SiteFooter() {
         </div>
       </div>
       <div className="border-t hairline">
-        <div className="mx-auto flex max-w-7xl flex-col gap-2 px-4 py-6 text-xs text-mist-400 sm:flex-row sm:justify-between sm:px-6 lg:px-8">
-          <span>© {new Date().getFullYear()} Twin Finder contributors · MIT License</span>
-          <span>Screenshots are read on your device and never uploaded.</span>
+        <div className="mx-auto flex max-w-7xl flex-col items-center gap-3 px-4 py-7 text-center sm:px-6 lg:px-8">
+          <p className="text-xs text-mist-400">
+            © 2026 Twin Finder. Open source, made for music lovers.
+          </p>
+          <p className="text-sm text-mist-300 transition-colors duration-300 hover:text-lime">
+            Made with <span aria-label="love" className="text-lime">♡</span> by{" "}
+            <span className="font-semibold text-lime">Tapaswi</span>
+          </p>
+          <p className="text-xs text-mist-500">
+            Screenshots are read on your device and never uploaded.
+          </p>
         </div>
       </div>
     </footer>
